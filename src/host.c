@@ -135,7 +135,7 @@ static int key_by_name(const char *s)
         {"ESC",1},{"ENTER",0x1C},{"SPACE",0x39},{"UP",0x48|0x100},{"DOWN",0x50|0x100},
         {"LEFT",0x4B|0x100},{"RIGHT",0x4D|0x100},{"CTRL",0x1D},{"ALT",0x38},{"SHIFT",0x2A},
         {"TAB",0x0F},{"BKSP",0x0E},{"Y",0x15},{"N",0x31},{"F1",0x3B},{"F2",0x3C},{"F3",0x3D},
-        {"F10",0x44},{"1",2},{"2",3},{"3",4},{"4",5},{"5",6},{"6",7},{NULL,0}};
+        {"F10",0x44},{"P",0x19},{"S",0x1F},{"F",0x21},{"1",2},{"2",3},{"3",4},{"4",5},{"5",6},{"6",7},{NULL,0}};
     for (int i = 0; t[i].n; i++) if (!_stricmp(s, t[i].n)) return t[i].sc;
     return (int)strtol(s, NULL, 16);
 }

@@ -54,7 +54,8 @@ add_library(ymfm STATIC
 target_include_directories(ymfm PUBLIC third_party/ymfm)
 
 set(RUNTIME src/main.c src/machine.c src/dos.c src/vga.c src/audio.c src/x87.c
-            src/host.c src/hires.c src/opl.cpp)
+            src/host.c src/hires.c src/opl.cpp
+            "${PCRECOMP_HOME}/runtime/cdda/cdda.c")   # the CD audio tracks
 
 foreach(game c7)
     set(gen "${CMAKE_SOURCE_DIR}/work/${game}/gen")
@@ -80,7 +81,8 @@ foreach(game c7)
 endforeach()
 
 # The hardware models on their own, no game data needed: what CI runs.
-add_executable(selftest tests/selftest.c src/vga.c src/x87.c src/audio.c src/opl.cpp)
+add_executable(selftest tests/selftest.c src/vga.c src/x87.c src/audio.c src/opl.cpp
+    "${PCRECOMP_HOME}/runtime/cdda/cdda.c")
 target_include_directories(selftest PRIVATE src "${PCRECOMP_HOME}/runtime")
 target_link_libraries(selftest PRIVATE ymfm $<$<NOT:$<BOOL:${WIN32}>>:m>)
 target_compile_definitions(selftest PRIVATE BSTONE_SELFTEST)

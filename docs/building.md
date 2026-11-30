@@ -65,6 +65,8 @@ build\Release\corridor7.exe --fullscreen       # Alt+Enter toggles
 | `--trace` | log DOS calls to stderr |
 | `--shot FILE.bmp`, `--shot-at LIST` | the last frame at exit; frames at emulated times, `ms:file.bmp,...` |
 | `--wav OUT.wav` | write the audio (no ffmpeg needed) |
+| `--cue FILE.cue` | the CD image, for its music; default: a `.cue` in the data folder or the one above it |
+| `--fm-music` | the AdLib music even with a CD image (SETUP's "FM" choice) |
 
 The full list is at the top of [`src/main.c`](../src/main.c).
 

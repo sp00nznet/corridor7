@@ -6,6 +6,21 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- CD music: the disc's Red Book tracks from your BIN/CUE (`--cue`, else a
+  `.cue` in the data folder or above it), through pcrecomp's `runtime/cdda`
+  (pcrecomp#237). The game calls the CD driver's strategy and interrupt
+  entries itself, so the runtime has a device header for them, and SETUP's
+  "CD Music" switch in `CONFIG.DAT` reads as on when there is a CD image.
+- `--fm-music`: the AdLib score even with a CD image.
+- `C7_SOLO=opl|sb|cd` (tests): only that source in the output, to measure it.
+- `--keys` names `P`, `S` and `F` (the CD hot keys are Alt+P, Alt+F, Alt+S).
+
+### Checked
+- Sound, measured on netlab in 75 s headless runs (menu, a new mission,
+  firing): the CD score -18 to -20 dB RMS, in stereo; the AdLib score
+  -21 to -29 dB; the Sound Blaster only while the weapon fires, -27 dB.
+
 ## [0.1.0] - 2026-11-20
 
 ### Added

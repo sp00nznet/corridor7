@@ -38,6 +38,8 @@ typedef struct {
     const char *route;        /* --route: the test autopilot (host.c) */
     const char *wide;         /* widescreen aspect: "16:9", "21:9", "off"; NULL default */
     int realtime;             /* headless, but on the wall clock */
+    const char *cue;          /* --cue: the CD's BIN/CUE, for its audio tracks */
+    int fm_music;             /* --fm-music: the AdLib score even with a CD image */
 } Options;
 extern Options g_opt;
 
@@ -50,6 +52,7 @@ void dos_boot(CPU *cpu);
 void dos_exit(int code);              /* longjmps back to main */
 uint16_t bios_stub_seg(void);
 int  bios_builtin(CPU *cpu, unsigned num);   /* the BIOS/DOS behind an unhooked vector */
+void bios_far(CPU *cpu, uint16_t off);       /* a far call to F000:off, off >= 100h: a driver entry */
 void bios_key_push(uint8_t scan, uint8_t ascii);
 
 /* machine.c: PIC, PIT, keyboard controller, speaker, IRQ delivery */

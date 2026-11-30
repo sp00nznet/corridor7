@@ -23,8 +23,11 @@
  *   --shot FILE.bmp   write the last frame at exit
  *   --shot-at LIST    frames at emulated times: "ms:file.bmp,..."
  *   --wav OUT.wav     write the audio (no ffmpeg needed)
+ *   --cue FILE.cue    the CD image, for its music (default: a .cue in the data folder or above it)
+ *   --fm-music        the AdLib music, not the CD's, even with a CD image
  */
 #include "machine.h"
+#include "cdda/cdda.h"
 #include <setjmp.h>
 #include <stdarg.h>
 #ifdef _WIN32
@@ -74,6 +77,8 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "--keys") && v) { g_opt.keys = v; i++; }
         else if (!strcmp(a, "--shot-at") && v) { g_opt.shots = v; i++; }
         else if (!strcmp(a, "--wav") && v) { g_opt.wav = v; i++; }
+        else if (!strcmp(a, "--cue") && v) { g_opt.cue = v; i++; }
+        else if (!strcmp(a, "--fm-music")) g_opt.fm_music = 1;
         else if (!strcmp(a, "--mute")) g_opt.mute = 1;
         else if (!strcmp(a, "--trace")) g_opt.trace = 1;
         else if (!strcmp(a, "--scale") && v) { g_opt.scale = atoi(v); i++; }
@@ -100,6 +105,13 @@ int main(int argc, char **argv)
     if (cpu_alloc_mem(&g_cpu) != 0) return 1;
     vga_init();
     audio_init();
+    {   /* the CD's music: --cue, else a .cue beside the game's files or one folder up */
+        char up[530];
+        snprintf(up, sizeof up, "%s/..", g_opt.datadir);
+        if (!(g_opt.cue ? cdda_open(g_opt.cue) : cdda_find(g_opt.datadir) || cdda_find(up)))
+            fprintf(stderr, "[cd] no CD image (--cue): the music tracks are silent\n");
+        else fprintf(stderr, "[cd] %d tracks\n", cdda_tracks());
+    }
     machine_init();
     host_init();
     dos_boot(&g_cpu);

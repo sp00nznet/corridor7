@@ -32,7 +32,10 @@ compiler and asks before installing any of them, fetches the pcrecomp toolkit
 (`main`) beside this folder, finds the CD (or asks: a drive, a folder or an
 `.iso`; `-GameDir E:\` skips the question, `-Yes` answers yes to every
 install), copies the game into `original\c7`, lifts, builds and runs the
-self-test. A rerun skips finished steps; if it stops, it says why, and the
+self-test. For the music, put the disc's `.cue` and its `.bin` tracks in
+`original\c7` or `original` (or pass `--cue`); without them the game is
+silent where the CD would play, and `--fm-music` gives the AdLib score. A
+rerun skips finished steps; if it stops, it says why, and the
 details are in `setup.log`. Building by hand and the command line are in
 **[docs/building.md](docs/building.md)**.
 
@@ -50,8 +53,8 @@ floor.
 | Menus, rank select, loading a floor | ✅ |
 | 3D view, walking, turning, firing, dying | ✅ |
 | High scores and the attract loop | ✅ |
-| AdLib music, Sound Blaster effects | runs; not yet listened to |
-| CD audio tracks | ❌ not yet (requests are acknowledged and logged) |
+| AdLib music, Sound Blaster effects | ✅ measured: the FM score at -22 dB, the weapon at -27 dB (`--fm-music` for the FM score) |
+| CD audio tracks | ✅ from your BIN/CUE (pcrecomp `runtime/cdda`): the disc's score plays in the menus and on the floor, at -19 dB |
 | Saving and loading | untested |
 | A full floor, a full playthrough | not yet |
 | Linux, macOS | not yet |

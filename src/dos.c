@@ -13,6 +13,7 @@
  * manager takes the rest.
  */
 #include "machine.h"
+#include "cdda/cdda.h"
 #include <setjmp.h>
 #include <stdarg.h>
 #include <time.h>
@@ -28,6 +29,19 @@
 #endif
 
 #define STUB_SEG 0xF000          /* the "BIOS" every unhooked vector points into */
+#define CD_DRIVE 3                /* D: */
+#define CD_HDR (STUB_SEG * 16 + 0x200)      /* MSCDEX's device header, and its entries, */
+#define CD_STRATEGY  0x120                  /* far calls to F000 above the vectors */
+#define CD_INTERRUPT 0x121
+
+/* CD music is a switch in CONFIG.DAT that only SETUP sets: the word at 114h,
+ * which the game keeps at ds:8B5A. With a CD image it is on, so the disc's
+ * tracks are the music (SETUP's "CD Music"); --fm-music keeps the AdLib score. */
+#define CFG_SIZE 0x116
+#define CFG_CD   0x114
+#define DS_CD    0x8B5A
+static int cfg_h = -1;
+static int cd_music(void) { return cdda_tracks() > 0 && !g_opt.fm_music; }
 #define ENV_SEG  0x00E0
 #define MEM_TOP  0xA000
 
@@ -338,6 +352,8 @@ void dos_boot(CPU *cpu)
     }
     /* the EMS driver's name where INT 67h points, for programs that look there */
     memcpy(m + STUB_SEG * 16 + 0x0A, "EMMXXXX0", 8);
+    /* the CD driver's device header: the game calls its entries itself */
+    cdda_device_header(m, CD_HDR, CD_STRATEGY, CD_INTERRUPT, CD_DRIVE);
     /* BIOS data area */
     m[0x410] = 0x63; m[0x411] = 0x00;                  /* VGA colour, 1 floppy, no FPU bit needed */
     m[0x413] = 640 & 0xFF; m[0x414] = 640 >> 8;
@@ -471,6 +487,10 @@ void dos_int21(CPU *c)
         FILE *f = open_game(name, c->al & 3, 0);
         int h = f ? new_handle(f) : -1;
         trace("[dos] open %s mode %d -> %d\n", name, c->al & 3, h);
+        if (!_stricmp(base_name(name), "CONFIG.DAT")) {           /* CD music: see CFG_CD */
+            cfg_h = h;
+            if (h < 0) { uint32_t a = seg_off(c->ds, DS_CD); g_cpu.mem[a] = (uint8_t)cd_music(); g_cpu.mem[a + 1] = 0; }
+        }
         {   /* BSTONE_BT_OPEN=<substring>: who opens this file (debug builds) */
             const char *w = getenv("BSTONE_BT_OPEN");
             void host_backtrace(void);
@@ -481,6 +501,7 @@ void dos_int21(CPU *c)
     }
     case 0x3E:
         if (c->bx < MAXH && fh[c->bx]) { fclose(fh[c->bx]); fh[c->bx] = NULL; }
+        if (c->bx == cfg_h) cfg_h = -1;
         CF_CLR(c); break;
     case 0x3F: {
         uint16_t h = c->bx, n = c->cx;
@@ -492,6 +513,7 @@ void dos_int21(CPU *c)
          * earlier version of this did -- overwrote whatever sat at the bottom
          * of the segment, which for Planet Strike's loader was its stack. */
         size_t got = fread(&g_cpu.mem[seg_off(c->ds, c->dx)], 1, n, fh[h]);
+        if (h == cfg_h && got == CFG_SIZE) { uint32_t a = seg_off(c->ds, c->dx) + CFG_CD; g_cpu.mem[a] = (uint8_t)cd_music(); g_cpu.mem[a + 1] = 0; }
         c->ax = (uint16_t)got; CF_CLR(c); break;
     }
     case 0x40: {
@@ -794,25 +816,40 @@ static void ems_int67(CPU *c)
 }
 
 /* MSCDEX, just enough for the game to find its disc: one CD drive, D:.
- * Files on it are served from the data folder like any other path.
- * ponytail: device requests (CD audio) are acknowledged and logged, not played. */
-#define CD_DRIVE 3
+ * Files on it are served from the data folder like any other path; device
+ * requests (the audio tracks) go to pcrecomp's cdda, which plays the BIN/CUE. */
 static void mscdex(CPU *c)
 {
     uint8_t *m = g_cpu.mem;
+    trace("[cd] INT 2Fh AX=%04X\n", c->ax);
     switch (c->al) {
     case 0x00: c->bx = 1; c->cx = CD_DRIVE; break;               /* installed: 1 drive, D: */
+    case 0x01: {                                                 /* drive list: subunit, header */
+        uint32_t p = seg_off(c->es, c->bx);
+        uint16_t o = (uint16_t)(CD_HDR - STUB_SEG * 16);
+        m[p] = 0; m[p + 1] = o & 0xFF; m[p + 2] = o >> 8; m[p + 3] = STUB_SEG & 0xFF; m[p + 4] = STUB_SEG >> 8;
+        break;
+    }
     case 0x0B: c->ax = (c->cx == CD_DRIVE) ? 0x5AD8 : 0; c->bx = 0xADAD; break;
     case 0x0C: c->bx = 0x0215; break;                            /* version 2.21 */
     case 0x0D: m[(c->es * 16 + c->bx) & 0xFFFFF] = CD_DRIVE; break;
     case 0x10: {                                                 /* device request */
         uint32_t r = (c->es * 16 + c->bx) & 0xFFFFF;
         trace("[cd] request cmd %02X len %d\n", m[r + 2], m[r]);
-        m[r + 3] = 0x00; m[r + 4] = 0x01;                        /* status: done */
+        cdda_mscdex(m, r);
         break;
     }
     default: trace("[cd] unhandled INT 2Fh AX=%04X\n", c->ax);
     }
+}
+
+/* The CD driver's entries (CD_HDR): strategy takes the request, interrupt runs it. */
+void bios_far(CPU *c, uint16_t off)
+{
+    static uint32_t req;
+    if (off == CD_STRATEGY) req = seg_off(c->es, c->bx);
+    else if (off == CD_INTERRUPT) { trace("[cd] request cmd %02X\n", g_cpu.mem[req + 2]); cdda_mscdex(g_cpu.mem, req); }
+    else trace("[far] F000:%04X\n", off);
 }
 
 int bios_builtin(CPU *c, unsigned n)

@@ -15,6 +15,7 @@
  * a register write lands in the stream where the guest made it.
  */
 #include "machine.h"
+#include "cdda/cdda.h"
 
 void    opl_init(void);
 void    opl_write(int data_port, uint8_t v);
@@ -212,17 +213,23 @@ void audio_init(void) { opl_init(); }
 
 void audio_advance(uint64_t pit_ticks)
 {
-    static int16_t buf[2048 * 2];
+    static int16_t buf[2048 * 2], cd[2048 * 2];
+    static const char *solo = (const char *)1;   /* C7_SOLO=opl|sb|cd: that source only, to measure it */
+    if (solo == (const char *)1) solo = getenv("C7_SOLO");
+    int use_opl = !solo || !strcmp(solo, "opl"), use_sb = !solo || !strcmp(solo, "sb"), use_cd = !solo || !strcmp(solo, "cd");
     uint64_t want = (uint64_t)((double)pit_ticks * AUDIO_RATE / PIT_HZ);
     while (rendered < want) {
         int n = (int)((want - rendered) > 2048 ? 2048 : (want - rendered));
         for (int i = 0; i < n; i++) {
-            int s = opl_sample() + sb_sample();
-            if (spk_on) { spk_phase += spk_step; if (spk_phase >= 1) spk_phase -= 1; s += spk_phase < 0.5 ? 3000 : -3000; }
-            if (g_opt.mute) s = 0;
+            int o = opl_sample(), b = sb_sample();
+            int s = (use_opl ? o : 0) + (use_sb ? b : 0);
+            if (spk_on && !solo) { spk_phase += spk_step; if (spk_phase >= 1) spk_phase -= 1; s += spk_phase < 0.5 ? 3000 : -3000; }
             if (s > 32767) s = 32767; if (s < -32768) s = -32768;
             buf[i * 2] = buf[i * 2 + 1] = (int16_t)s;
         }
+        if (use_cd) cdda_mix(buf, n, AUDIO_RATE);  /* the CD's music, from the BIN/CUE */
+        else { memset(cd, 0, sizeof cd); cdda_mix(cd, n, AUDIO_RATE); }   /* the drive plays on */
+        if (g_opt.mute) memset(buf, 0, (size_t)n * 4);
         host_audio(buf, n);
         rendered += n;
     }

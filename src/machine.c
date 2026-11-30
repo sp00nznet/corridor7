@@ -299,6 +299,7 @@ static int run_generated(CPU *cpu, uint16_t cs, uint16_t ip)
 
 void dispatch_far(CPU *cpu, uint16_t seg, uint16_t off)
 {
+    if (seg == bios_stub_seg() && off >= 0x100) { bios_far(cpu, off); cpu->sp += 4; return; }   /* a driver entry: retf */
     if (seg == bios_stub_seg()) { stub_iret(cpu, off); return; }
     void (*fn)(CPU *) = lookup(seg, off);
     if (fn) { fn(cpu); return; }

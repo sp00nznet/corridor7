@@ -41,6 +41,24 @@ It reaches `INT 2Fh` through Borland's `int86()`, which writes
 `push bp / int nn / pop bp / retf` into data and far-calls it. `dispatch_far`
 recognises that stub and runs the interrupt.
 
+### CD audio
+
+The music on the CD release is the disc's Red Book tracks, chosen in SETUP
+("CD Music"), which writes it as the word at 114h of `CONFIG.DAT` (the game
+keeps it at `ds:8B5A`). With a CD image, the runtime answers that word as
+"on" whether or not a `CONFIG.DAT` exists, so the disc is the music, as on a
+1994 PC set up for it; `--fm-music` answers "off" and the AdLib score plays.
+
+The game does not send its requests through `INT 2Fh` 1510h. It asks for the
+drive's device list (1501h) and far-calls the driver's strategy and interrupt
+entries itself. The runtime has a device header at `F000:0200` whose entries
+are `F000:0120` and `F000:0121`; a far call into the stub segment above the
+vectors is a driver entry (`bios_far`), and the interrupt entry passes the
+request to pcrecomp's `runtime/cdda`, which plays the range from the BIN/CUE,
+mixed into the output at the OPL's rate. The game queries the audio status,
+stops, then plays sector 16929 for 47706 sectors: track 3, the 10.6-minute
+score (tracks 2, 4, 6 and 8 are 6-7 s each).
+
 ## 4. EMS, which the movie player assumes
 
 The intro and cut-scenes are FLC-style movies (`SEQ*.CO7`). The player keeps
