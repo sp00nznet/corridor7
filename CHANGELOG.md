@@ -16,6 +16,11 @@ All notable changes to this project are documented here. The format follows
 - `C7_SOLO=opl|sb|cd` (tests): only that source in the output, to measure it.
 - `--keys` names `P`, `S` and `F` (the CD hot keys are Alt+P, Alt+F, Alt+S).
 
+### Changed
+- EMS is pcrecomp's `runtime/recomp16/ems.h` (pcrecomp#238), the same driver
+  with Space Quest I's fix: a page mapped into two windows is no longer read
+  back stale. Checked on netlab: 27,360 EMS calls in a 75 s run, none failed.
+
 ### Checked
 - Sound, measured on netlab in 75 s headless runs (menu, a new mission,
   firing): the CD score -18 to -20 dB RMS, in stereo; the AdLib score

@@ -24,7 +24,8 @@
 
 ## Toolkit
 - Upstream to pcrecomp what is not Corridor 7-specific: DOS allocation
-  strategies, the `int86()` stub. (The CD audio is pcrecomp's `runtime/cdda`.) They live in this repo's `dos.c`
+  strategies, the `int86()` stub. (The CD audio is pcrecomp's `runtime/cdda`,
+  EMS its `recomp16/ems.h`.) They live in this repo's `dos.c`
   and `machine.c`, as Blake Stone's do.
 - Blake Stone's `tools/lift.py` still reads the relocation table at 1Ch.
 
