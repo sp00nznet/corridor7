@@ -17,6 +17,9 @@ All notable changes to this project are documented here. The format follows
 - `--keys` names `P`, `S` and `F` (the CD hot keys are Alt+P, Alt+F, Alt+S).
 
 ### Changed
+- The AdLib model takes a key moved twice in one timer interrupt, as the recomps
+  that share it now do. No note was lost to it here: the two scripted runs measured (menus, a
+  mission, firing) key 1,281 and 1,045 notes, and all sounded before too.
 - EMS is pcrecomp's `runtime/recomp16/ems.h` (pcrecomp#238), the same driver
   with Space Quest I's fix: a page mapped into two windows is no longer read
   back stale. Checked on netlab: 27,360 EMS calls in a 75 s run, none failed.
